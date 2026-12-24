@@ -10,6 +10,261 @@ permissions:
   contents: read
 
 jobs:
+  application-db:
+    name: Application database (PHP 8.3 · ${{ matrix.engine }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: MySQL 8.0
+            image: mysql:8.0
+            product: mysql
+            version: '8.0'
+          - engine: MariaDB 10.11
+            image: mariadb:10.11
+            product: mariadb
+            version: '10.11'
+    services:
+      database:
+        image: ${{ matrix.image }}
+        env:
+          MYSQL_ROOT_PASSWORD: dummy_ci_root
+          MYSQL_DATABASE: novfora_ci
+          MYSQL_USER: novfora_ci
+          MYSQL_PASSWORD: dummy_ci_password
+        ports:
+          - 3306:3306
+    env:
+      APP_ENV: testing
+      APP_URL: http://localhost
+      APP_MAINTENANCE_DRIVER: file
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_DATABASE: novfora_ci
+      DB_USERNAME: novfora_ci
+      DB_PASSWORD: dummy_ci_password
+      DB_URL: ''
+      DB_SOCKET: ''
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+      BROADCAST_CONNECTION: 'null'
+      SCOUT_DRIVER: database
+      NOVFORA_INSTALL_ENFORCE: 'false'
+      NOVFORA_INSTALL_REQUIRE_TOKEN: 'false'
+      EXPECTED_DB_PRODUCT: ${{ matrix.product }}
+      EXPECTED_DB_VERSION: ${{ matrix.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring, zip, pcntl, dom, :pdo_sqlite, :sqlite3
+          tools: composer:v2
+          coverage: none
+      - name: Wait for authenticated application database connection
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..60}; do
+            if MYSQL_PWD="$DB_PASSWORD" mysql --protocol=TCP --connect-timeout=3 \
+              -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USERNAME" "$DB_DATABASE" \
+              --batch --skip-column-names -e 'SELECT DATABASE(), VERSION()'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo '::error::The disposable database did not become ready.'
+          exit 1
+      - name: Install locked PHP dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Prepare isolated testing environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan config:clear
+          php artisan route:clear
+      - name: Verify Laravel database and run tracked application tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Build a disposable PHPUnit configuration alongside phpunit.xml so
+          # relative bootstrap, suite and source paths keep their usual meaning.
+          config_file=".phpunit-nov154.xml"
+          report="$RUNNER_TEMP/nov154-junit.xml"
+          php <<'PHP'
+          <?php
+          $xml = new DOMDocument();
+          if (!$xml->load('phpunit.xml', LIBXML_NONET)) {
+              throw new RuntimeException('Cannot load phpunit.xml');
+          }
+          $xpath = new DOMXPath($xml);
+          $php = $xpath->query('/phpunit/php')->item(0);
+          if (!$php) {
+              throw new RuntimeException('Missing PHPUnit environment');
+          }
+          foreach (['DB_CONNECTION', 'DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD', 'DB_URL', 'DB_SOCKET'] as $key) {
+              $value = getenv($key);
+              if ($value === false) {
+                  throw new RuntimeException('Missing CI setting '.$key);
+              }
+              foreach (iterator_to_array($xpath->query('/phpunit/php/*[@name="'.$key.'"]')) as $old) {
+                  $php->removeChild($old);
+              }
+              $entry = $xml->createElement('env');
+              $entry->setAttribute('name', $key);
+              $entry->setAttribute('value', $value);
+              $entry->setAttribute('force', 'true');
+              $php->appendChild($entry);
+          }
+          if ($xml->save('.phpunit-nov154.xml') === false) {
+              throw new RuntimeException('Cannot write CI configuration');
+          }
+          PHP
+          # Use the same exported DB settings and PHP binary as Pest. The
+          # generated configuration also forces these values inside PHPUnit.
+          php <<'PHP'
+          <?php
+          require 'vendor/autoload.php';
+          $app = require 'bootstrap/app.php';
+          $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          $db = $app->make('db');
+          $connection = $db->connection();
+          $pdo = $connection->getPdo();
+          if (!$app->environment('testing') || $db->getDefaultConnection() !== 'mysql'
+              || $connection->getDriverName() !== 'mysql'
+              || $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'mysql'
+              || in_array('sqlite', PDO::getAvailableDrivers(), true)
+              || extension_loaded('sqlite3')) {
+              throw new RuntimeException('Expected testing with MySQL PDO and no SQLite fallback');
+          }
+          if ($connection->getConfig('host') !== '127.0.0.1'
+              || (string) $connection->getConfig('port') !== '3306'
+              || $connection->getConfig('username') !== 'novfora_ci'
+              || $connection->getDatabaseName() !== 'novfora_ci') {
+              throw new RuntimeException('Unexpected Laravel database target');
+          }
+          $row = $pdo->query('SELECT DATABASE() AS db_name, VERSION() AS server_version, @@version_comment AS product_comment')->fetch(PDO::FETCH_ASSOC);
+          $version = $row['server_version'];
+          $identity = $version.' '.$row['product_comment'];
+          $product = stripos($identity, 'MariaDB') !== false ? 'mariadb'
+              : (stripos($identity, 'MySQL') !== false ? 'mysql' : 'unknown');
+          $normalized = preg_replace('/^5\.5\.5-/', '', $version);
+          $series = getenv('EXPECTED_DB_VERSION');
+          if ($row['db_name'] !== 'novfora_ci' || $product !== getenv('EXPECTED_DB_PRODUCT')
+              || !preg_match('/^'.preg_quote($series, '/').'\./', $normalized)) {
+              throw new RuntimeException('Unexpected database product, version series or schema');
+          }
+          printf("Laravel default=mysql, PDO=mysql, product=%s, version=%s, schema=%s\n", $product, $version, $row['db_name']);
+          PHP
+          # Bounded Feature coverage of persisted ACL configuration, permission
+          # resolution, visibility queries, forum writes and private messaging.
+          # Keep browser, external-service and dedicated restore/stress work separate.
+          tests=(
+            tests/Feature/Admin/GroupPermissionEditorTest.php
+            tests/Feature/Permissions/PermissionSeedTest.php
+            tests/Feature/Permissions/PermissionGateTest.php
+            tests/Feature/Permissions/PermissionCacheTest.php
+            tests/Feature/Permissions/PermissionInspectorTest.php
+            tests/Feature/Permissions/AclExpiryPruneTest.php
+            tests/Feature/Community/ActivityFeedVisibilityTest.php
+            tests/Feature/Forum/QuoteReplyTest.php
+            tests/Feature/Forum/TopicModerationVisibilityTest.php
+            tests/Feature/Pm/PmPermissionTest.php
+            tests/Feature/Security/TopicVisibilityParityTest.php
+          )
+          git ls-files --error-unmatch -- "${tests[@]}" >/dev/null
+          set +e
+          php -d memory_limit=512M ./vendor/bin/pest --configuration "$config_file" \
+            --log-junit "$report" "${tests[@]}"
+          pest_status=$?
+          php -r '
+            $doc = new DOMDocument();
+            if (!is_file($argv[1]) || !$doc->load($argv[1], LIBXML_NONET)) {
+                fwrite(STDERR, "JUnit report missing or invalid\n");
+                file_put_contents(getenv("GITHUB_STEP_SUMMARY"), "JUnit counts unavailable.\n", FILE_APPEND);
+                exit(1);
+            }
+            $xpath = new DOMXPath($doc);
+            $total = $xpath->query("//testcase")->length;
+            $skipped = $xpath->query("//testcase[skipped]")->length;
+            $failed = $xpath->query("//testcase[failure]")->length;
+            $errors = $xpath->query("//testcase[error]")->length;
+            $passed = $xpath->query("//testcase[not(skipped or failure or error)]")->length;
+            $summary = sprintf("### NOV-154 %s %s\n\n| Total | Passed | Failed | Errors | Skipped |\n|---:|---:|---:|---:|---:|\n| %d | %d | %d | %d | %d |\n", getenv("EXPECTED_DB_PRODUCT"), getenv("EXPECTED_DB_VERSION"), $total, $passed, $failed, $errors, $skipped);
+            echo $summary;
+            if (file_put_contents(getenv("GITHUB_STEP_SUMMARY"), $summary, FILE_APPEND) === false) {
+                exit(1);
+            }
+            if ($total === 0 || $total === $skipped) {
+                fwrite(STDERR, "No application tests executed\n");
+                exit(1);
+            }
+          ' "$report"
+          summary_status=$?
+          set -e
+          if [ "$pest_status" -ne 0 ]; then
+            exit "$pest_status"
+          fi
+          exit "$summary_status"
+
+  npm-audit-report:
+    name: npm dependency audit (report only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '20'
+      - name: Audit tracked npm lockfile without installing dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          git ls-files --error-unmatch -- package-lock.json >/dev/null
+          test -s package-lock.json
+          report="$RUNNER_TEMP/npm-audit.json"
+          set +e
+          npm audit --package-lock-only --ignore-scripts --json > "$report"
+          audit_status=$?
+          set -e
+          AUDIT_STATUS="$audit_status" node - "$report" <<'NODE'
+          const fs = require('node:fs');
+          const status = Number(process.env.AUDIT_STATUS);
+          const lines = ['### NOV-179 npm audit', '', 'Report only. Includes development dependencies.', ''];
+          let complete = false;
+          try {
+            const report = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+            const counts = report.metadata?.vulnerabilities;
+            const keys = ['info', 'low', 'moderate', 'high', 'critical', 'total'];
+            if (report.error || !counts || !keys.every(k => Number.isSafeInteger(counts[k]) && counts[k] >= 0)) {
+              throw new Error('Incomplete audit response');
+            }
+            lines.push('| Info | Low | Moderate | High | Critical | Total |',
+              '|---:|---:|---:|---:|---:|---:|',
+              '| ' + keys.map(k => counts[k]).join(' | ') + ' |');
+            complete = true;
+          } catch {
+            lines.push('Audit unavailable or incomplete. No clean result can be inferred.');
+            console.log('::warning::npm audit did not return a usable dependency summary.');
+          }
+          lines.push('', `npm audit exit code ${status}.`, '');
+          if (complete && status !== 0) {
+            console.log('::warning::npm audit returned a nonzero status. Review the dependency summary.');
+          }
+          const summary = lines.join('\n');
+          console.log(summary);
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+          if (!complete) process.exitCode = 1;
+          NODE
+
   static:
     name: Lint & static analysis
     runs-on: ubuntu-latest
