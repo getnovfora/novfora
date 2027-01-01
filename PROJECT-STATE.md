@@ -13,6 +13,26 @@
 
 ---
 
+## ▶ ACTIVE TASK: v1.4.1 release blockers (2027-01-01) — awaiting owner approval, not pushed or released
+
+`main` is `a5849e7` (PRs 55, 56 and 57 merged). Its CI run 53105587238 failed on `composer audit` and Dusk.
+Branch `fix/v1.4.1-release-blockers` addresses both (NOV-183, NOV-187). v1.4.0 is still the latest release.
+
+- **Dependencies:** 12 production advisories in 7 packages cleared by in-range updates; `composer.json` unchanged.
+  The critical one is Livewire GHSA-cj62-77f8-5j8p, fixed in 4.4.14. v1.4.0 ships 4.4.8 and is affected.
+- **Dusk:** branded Chrome looks up the wizard's `root`/`secret` login in Google's breach service. An HTTP 200
+  "breached" answer opens a native dialog that swallows later input; HTTP 429 or a disabled lookup does not. The
+  lookup is now off in the test profile. Waits, assertions and installer checks are unchanged.
+- **Gates at `b0aa4cc`** (later commits change docs and one code comment), PHP 8.3 in containers: Pest 2,587 passed, 1 skipped;
+  audit, Pint and Larastan clean; MySQL 8.0 and MariaDB 10.11 84 passed each; migration rollback, reply stress and
+  both backup/restore paths passed; Dusk installer 3 of 3, application journeys 37 passed, 2 skipped.
+- **Packaging:** an unsigned trial ZIP passed `verify-release.sh`. The published v1.4.0 ZIP upgraded to it, and
+  rolled back to v1.4.0, on all four public layouts (SQLite, ephemeral key).
+- **Reviews:** one Claude and one Codex review, both "approve with changes"; the changes are applied.
+- **Open:** CI on the pushed branch, Maintainer approvals, the signed final ZIP, staging, and the live upgrade.
+
+---
+
 ## ▶ LATEST COMPLETED TASK: admin stable-release upgrade (2026-11-06)
 
 Owner requested an admin-panel Upgrade action that updates the existing Hostinger `/community` installation

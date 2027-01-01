@@ -14,7 +14,15 @@ contracts** — a breaking change to either is a major-version event.
 ## [1.4.1] — release candidate
 
 ### Security
-- Updated third-party packages with security fixes.
+- Updated third-party packages with security fixes. This includes Livewire 4.4.14, which fixes a critical
+  remote code execution flaw (GHSA-cj62-77f8-5j8p) present in v1.4.0. Upgrade as soon as possible. If you
+  suspect the flaw was used against your site before you upgraded, rotate `APP_KEY` and the credentials in `.env`.
+  Changing `APP_KEY` also invalidates every two-factor enrolment and the secrets saved in the admin panel, such as
+  SMTP and OAuth credentials, so plan how administrators will regain access first.
+
+### Fixed
+- The browser tests turn off Chrome's password-breach lookup, whose dialog could stall the installer journey.
+  This affects tests only.
 
 ## [1.4.0] — 2026-11-06
 
