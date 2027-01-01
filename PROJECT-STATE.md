@@ -23,7 +23,7 @@ Branch `fix/v1.4.1-release-blockers` addresses both (NOV-183, NOV-187). v1.4.0 i
 - **Dusk:** branded Chrome looks up the wizard's `root`/`secret` login in Google's breach service. An HTTP 200
   "breached" answer opens a native dialog that swallows later input; HTTP 429 or a disabled lookup does not. The
   lookup is now off in the test profile. Waits, assertions and installer checks are unchanged.
-- **Gates at `b0aa4cc`** (later commits change docs only), PHP 8.3 in containers: Pest 2,587 passed, 1 skipped;
+- **Gates at `b0aa4cc`** (later commits change docs and one code comment), PHP 8.3 in containers: Pest 2,587 passed, 1 skipped;
   audit, Pint and Larastan clean; MySQL 8.0 and MariaDB 10.11 84 passed each; migration rollback, reply stress and
   both backup/restore paths passed; Dusk installer 3 of 3, application journeys 37 passed, 2 skipped.
 - **Packaging:** an unsigned trial ZIP passed `verify-release.sh`. The published v1.4.0 ZIP upgraded to it, and

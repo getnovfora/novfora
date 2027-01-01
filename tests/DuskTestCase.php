@@ -44,8 +44,8 @@ abstract class DuskTestCase extends BaseTestCase
 
         // Branded Chrome sends submitted credentials to Google's breach lookup. When the answer is "breached"
         // (the installer journey's disposable root/secret database login is), Chrome opens a native dialog that
-        // swallows every later keystroke and click, so the journey stalls at a random point (NOV-183). Turn off
-        // only that lookup, and only in this throwaway test profile.
+        // swallows every later keystroke and click. The answer lands while step 3 is being filled in, so the wait
+        // for step 4 times out (NOV-183). Turn off only that lookup, and only in this throwaway test profile.
         $options->setExperimentalOption('prefs', ['profile.password_manager_leak_detection' => false]);
 
         // Point at a specific Chrome/Chromium binary when provided (the CI image uses system Chromium).
