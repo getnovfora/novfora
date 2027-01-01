@@ -62,7 +62,7 @@ final class StylePackage
         $manifest = [
             'format' => self::FORMAT,
             'format_version' => self::FORMAT_VERSION,
-            'generator' => 'NovFora '.config('app.version', '1.4.0'),
+            'generator' => 'NovFora '.config('app.version', '1.4.1'),
             'name' => (string) $theme->name,
             'slug' => (string) $theme->slug,
             'accent_color' => $theme->accent_color,

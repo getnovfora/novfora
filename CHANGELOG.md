@@ -11,6 +11,11 @@ contracts** — a breaking change to either is a major-version event.
 
 ## [Unreleased]
 
+## [1.4.1] — release candidate
+
+### Security
+- Updated third-party packages with security fixes.
+
 ## [1.4.0] — 2026-11-06
 
 ### Added
