@@ -41,29 +41,45 @@ function historyArgs($post): array
 it('lets the author open their own post history', function () {
     Livewire::actingAs($this->author)
         ->test('forum.post-history', historyArgs($this->post))
-        ->call('open')
+        ->call('openHistory')
         ->assertHasNoErrors()
         ->assertSet('open', true);
+});
+
+it('wires its buttons to actions the browser can reach', function () {
+    // NOV-185: in the browser `$wire.name` resolves a public PROPERTY before a method, so a button whose action
+    // shares its name with a property silently does nothing. ->call() goes straight to PHP and cannot see that.
+    $component = Livewire::actingAs($this->author)
+        ->test('forum.post-history', historyArgs($this->post))
+        ->set('open', true); // render the modal too, so its Close button is checked as well
+
+    preg_match_all('/wire:click="(\w+)/', $component->html(), $matches);
+    expect($matches[1])->toHaveCount(2);
+
+    foreach ($matches[1] as $action) {
+        expect(method_exists($component->instance(), $action))->toBeTrue("{$action}() is missing")
+            ->and(property_exists($component->instance(), $action))->toBeFalse("\${$action} shadows {$action}()");
+    }
 });
 
 it('lets staff with post.history.view open any post history', function () {
     Livewire::actingAs($this->mod)
         ->test('forum.post-history', historyArgs($this->post))
-        ->call('open')
+        ->call('openHistory')
         ->assertSet('open', true);
 });
 
 it('forbids a non-author, non-staff member from opening history', function () {
     Livewire::actingAs($this->other)
         ->test('forum.post-history', historyArgs($this->post))
-        ->call('open')
+        ->call('openHistory')
         ->assertStatus(403);
 });
 
 it('builds one diff block per edit, newest first', function () {
     $component = Livewire::actingAs($this->author)
         ->test('forum.post-history', historyArgs($this->post))
-        ->call('open');
+        ->call('openHistory');
 
     $edits = $component->get('edits');
     expect($edits)->toHaveCount(2)

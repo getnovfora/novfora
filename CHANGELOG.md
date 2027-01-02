@@ -11,6 +11,11 @@ contracts** — a breaking change to either is a major-version event.
 
 ## [Unreleased]
 
+### Fixed
+- The **History** button on an edited post now opens its edit history. It did nothing in any browser (NOV-185).
+- A file added in the editor's attach area now changes from "Uploading…" to "Added", or to "Failed" if the server
+  refuses it. The row stayed at "Uploading…" even though the upload had finished (NOV-184).
+
 ## [1.4.2] — 2027-01-02
 
 Includes every security fix in 1.4.1. If you are still on 1.4.0, upgrade straight to this version.

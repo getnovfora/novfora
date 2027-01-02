@@ -43,11 +43,8 @@ it('renders the discoverable attach zone in the composer (browse control + max-s
 });
 
 it('uploads a browsed file and shows it as Added in the attach list', function () {
-    // CI-pending: the Livewire file-upload round-trip is flaky in the headless-Chrome Dusk harness (this spec
-    // was committed CI-pending — see the header — before NOV-122 promoted the full journey suite into the gate).
-    // The server-observable half (upload authz, MIME/size hardening, association-on-publish, orphan prune) is
-    // covered by the always-on Feature suite; re-enable once the browser upload harness is stabilised.
-    $this->markTestSkipped('CI-pending: Livewire file upload flaky in headless-Chrome Dusk; covered by the Feature suite.');
+    // NOV-184: the row must leave "Uploading…" once the server has stored the file. Only a browser can see this —
+    // the stored file, the inserted node and the component state were all correct while the row stayed stuck.
     $path = tempnam(sys_get_temp_dir(), 'novfora-dusk').'.txt';
     file_put_contents($path, 'a small attachable text file');
 
@@ -60,7 +57,30 @@ it('uploads a browsed file and shows it as Added in the attach list', function (
             ->attach('.novfora-attach input[type="file"]', $path)
             ->waitFor('.novfora-attach-item', 15)
             ->waitForText('Added', 20)               // u.status === 'done'
-            ->assertPresent('.novfora-attach-item.is-done');
+            ->assertPresent('.novfora-attach-item.is-done')
+            // The inserted file also triggers the debounced draft autosave. Let it finish: a request still running
+            // when the next test truncates the shared database loses its user and signs that test out.
+            ->waitUntil("performance.getEntriesByType('resource').some((e) => e.name.endsWith('/update'))", 15);
+    });
+
+    @unlink($path);
+});
+
+it('shows a file the server rejects as Failed, not as still uploading', function () {
+    // NOV-184, the other outcome: PHP source named .png passes the client-side size check, and the server refuses
+    // it with a 422 (the content-sniffing `mimes` rule in AttachmentController).
+    $path = tempnam(sys_get_temp_dir(), 'novfora-dusk').'.png';
+    file_put_contents($path, '<?php echo "not an image";');
+
+    $this->browse(function (Browser $browser) use ($path) {
+        $browser->loginAs($this->member)
+            ->visit(route('topics.create', $this->forum))
+            ->waitFor('.novfora-prose', 15)
+            ->waitFor('.novfora-attach', 15)
+            ->attach('.novfora-attach input[type="file"]', $path)
+            ->waitFor('.novfora-attach-item.is-error', 20)
+            ->assertSeeIn('.novfora-attach-item', 'Failed')
+            ->assertMissing('.novfora-attach-item.is-done');
     });
 
     @unlink($path);
