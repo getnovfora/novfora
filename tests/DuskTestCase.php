@@ -12,6 +12,16 @@ use PHPUnit\Framework\Attributes\BeforeClass;
 abstract class DuskTestCase extends BaseTestCase
 {
     /**
+     * Tables DatabaseTruncation must leave alone between tests: their rows ship with a MIGRATION, so neither the
+     * truncation nor DatabaseSeeder puts them back. Emptying navigation_items left every browser test after the
+     * first one with no primary nav, which only showed once the served app's 60s nav cache
+     * (NavigationManager::CACHE_KEY) expired. A test that edits these rows must restore them itself.
+     *
+     * @var list<string>
+     */
+    protected $exceptTables = ['navigation_items'];
+
+    /**
      * Prepare for Dusk test execution.
      */
     #[BeforeClass]
