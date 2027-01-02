@@ -13,9 +13,29 @@
 
 ---
 
-## ▶ LATEST RELEASE: v1.4.1 security patch (published 2027-01-02 UTC)
+## ▶ LATEST RELEASE: v1.4.2 upgrade fix (published 2027-01-02 UTC)
 
-v1.4.1 is the latest stable release: https://github.com/getnovfora/novfora/releases/tag/v1.4.1. Tag `v1.4.1` points to
+v1.4.2 is the latest stable release: https://github.com/getnovfora/novfora/releases/tag/v1.4.2. Tag `v1.4.2` points to
+`16bb0e370a76fdf60933864c550356f5142561e3`, the merge of PR 60 (NOV-187). All seven CI jobs passed on the PR head and
+on `main` (run 53257951284). It includes every v1.4.1 security fix.
+
+- **Why:** the signed upgrade to 1.4.1 stopped during preparation with `Could not write release entry`. On a host with
+  real-time malware protection, PHP was refused when writing the unmodified `CliDumper.php` from
+  `symfony/var-dumper` 7.4.22. This looks like a false positive; the host has not confirmed it. Installed code was not changed.
+- **Change:** `symfony/var-dumper` 7.4.22 → 7.4.28, plus the version and changelog. No feature or database changes.
+- **Artifact:** `novfora-release.zip`, 18,392,669 bytes, SHA-256
+  `cd3b902728413544e9dda5f9403ca38d7ff2a6306dc78e7dce1f0b9effd8dcb8`; `novfora-release.zip.sig` (key `core-2026-11`),
+  SHA-256 `07eb53e7c91476d70023f65f767947b595ba3a22954d8bfbebe98c09dae7f4d1`. v1.4.0's own verifier accepted the public
+  download and rejected a tampered ZIP and a wrong version. Keep the exact signed bytes.
+- **Rehearsals (SQLite, demo data, throwaway key):** 1.4.0 → 1.4.2 and rollback passed on all four public layouts;
+  1.4.1 → 1.4.2 passed on the canonical layout. MySQL and MariaDB upgrade rehearsals were not repeated after 1.4.1.
+- **Live installation:** the owner upgraded it from 1.4.0 to 1.4.2. At 2027-01-02T06:42Z `/health` reported `ok` on 1.4.2
+  with no pending migrations, and public pages and built assets returned 200. Signed-in pages were not checked.
+- **Governance:** PR 60 was merged on the owner's instruction without Maintainer approvals or the 72-hour window.
+
+## Previous release: v1.4.1 security patch (published 2027-01-02 UTC)
+
+v1.4.1 was superseded by v1.4.2 the same day: https://github.com/getnovfora/novfora/releases/tag/v1.4.1. Tag `v1.4.1` points to
 `3691848ca5711bb8faae072943cfe5aee6a20bdc`, the merge of PR 58 (NOV-183, NOV-187). CI run 53118128413 passed
 all seven jobs on that commit.
 
@@ -388,8 +408,8 @@ Scaffolded/disabled-by-default; unit-tested against fakes only. Enable + validat
 PostgreSQL on Docker/VPS; Vite prebuilt assets (no host Node). **Two tiers from one codebase** (baseline shared PHP
 host / enhanced Docker-VPS); WYSIWYG-first editor; phpBB-grade permission masks; strict clean-room.
 
-**Status:** shipped **1.0.0 (GA)**, then **v1.2.0**, **v1.3.0**, **v1.4.0** (the "Creator Release") and the **v1.4.1**
-security patch (tagged + published; records above). The private Populate plugin (E6a/E6b) lives in its own repo
+**Status:** shipped **1.0.0 (GA)**, then **v1.2.0**, **v1.3.0**, **v1.4.0** (the "Creator Release"), the **v1.4.1**
+security patch and the **v1.4.2** upgrade fix (tagged + published; records above). The private Populate plugin (E6a/E6b) lives in its own repo
 `D:\novfora-populate`, junctioned at `modules/novfora/populate` — never committed here, never shipped.
 
 **How we work:** Claude Code builds (plan-before-code per phase); Claude Cowork does knowledge work (no app code);
