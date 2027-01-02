@@ -11,7 +11,7 @@ contracts** — a breaking change to either is a major-version event.
 
 ## [Unreleased]
 
-## [1.4.2] — release candidate
+## [1.4.2] — 2027-01-02
 
 Includes every security fix in 1.4.1. If you are still on 1.4.0, upgrade straight to this version.
 
