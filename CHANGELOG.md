@@ -11,6 +11,15 @@ contracts** — a breaking change to either is a major-version event.
 
 ## [Unreleased]
 
+## [1.4.2] — release candidate
+
+Includes every security fix in 1.4.1. If you are still on 1.4.0, upgrade straight to this version.
+
+### Fixed
+- Updated Symfony VarDumper from 7.4.22 to 7.4.28. On a host with real-time malware protection, writing one file
+  from the older version was refused, which stopped the admin upgrade to 1.4.1 during preparation with
+  "Could not write release entry". The installed site was not changed. There are no feature or database changes.
+
 ## [1.4.1] — 2027-01-02
 
 ### Security
