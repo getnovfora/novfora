@@ -11,10 +11,11 @@ contracts** — a breaking change to either is a major-version event.
 
 ## [Unreleased]
 
-## [1.4.1] — release candidate
+## [1.4.1] — 2027-01-02
 
 ### Security
-- Updated third-party packages with security fixes. This includes Livewire 4.4.14, which fixes a critical
+- Updated 28 production packages and added three that they require. This clears every Composer security advisory
+  known to affect v1.4.0's production packages on January 1, 2027. It includes Livewire 4.4.14, which fixes a critical
   remote code execution flaw (GHSA-cj62-77f8-5j8p) present in v1.4.0. Upgrade as soon as possible. If you
   suspect the flaw was used against your site before you upgraded, rotate `APP_KEY` and the credentials in `.env`.
   Changing `APP_KEY` also invalidates every two-factor enrolment and the secrets saved in the admin panel, such as
