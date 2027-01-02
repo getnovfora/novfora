@@ -64,11 +64,14 @@ document.addEventListener('alpine:init', () => {
             continue
           }
           this.uploads.push(entry)
+          // Take the row back out of `uploads`: that is Alpine's reactive proxy. Changing the plain `entry` after
+          // the push updates the data but never re-renders, leaving the row at "Uploading…" for good (NOV-184).
+          const row = this.uploads[this.uploads.length - 1]
           try {
             await api?.uploadAndInsert(editor, file, config.uploadUrl)
-            entry.status = 'done'
+            row.status = 'done'
           } catch {
-            entry.status = 'error'
+            row.status = 'error'
           }
         }
       },

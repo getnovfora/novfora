@@ -280,7 +280,7 @@
                                     </x-action>
                                 @endif
                                 {{-- Edit-history diff: only for EDITED posts the viewer can see (author of the post,
-                                     or staff with post.history.view). open() re-asserts server-side. --}}
+                                     or staff with post.history.view). openHistory() re-asserts server-side. --}}
                                 @php($ownPost = $post->user_id && $user && (int) $post->user_id === (int) $user->id)
                                 @if ($post->edit_count > 0 && ($ownPost || $canViewHistory))
                                     <livewire:forum.post-history :key="'history-'.$post->id"

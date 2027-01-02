@@ -198,12 +198,8 @@ it('renders tag chips on the tags.show page', function () {
 // ── Journey 5: Edit-history modal ────────────────────────────────────────────────────────────────
 
 it('opens the edit-history modal and shows a diff line', function () {
-    // CI-pending: the edit-history modal's Livewire round-trip (open → load revisions → render) times out in
-    // the headless-Chrome Dusk harness on a loaded runner (the same run's installer wizard also timed out at
-    // 30s). The member IS the author (authz passes) and reactions/polls on THIS page pass, so it is harness
-    // timing, not app behaviour — the diff/revision logic is covered by the Feature suite. Newly gated by
-    // NOV-122's journey-suite promotion; re-enable once the browser harness is stabilised (needs a Chrome env).
-    $this->markTestSkipped('CI-pending: edit-history Livewire round-trip flaky in headless-Chrome Dusk; logic covered by the Feature suite.');
+    // NOV-185: the click must reach the server. Only a browser can see this — a Livewire component test calls the
+    // PHP method directly, so it passed while the real button did nothing.
     $this->browse(function (Browser $browser) {
         $postId = $this->reply->id;
 
@@ -216,7 +212,10 @@ it('opens the edit-history modal and shows a diff line', function () {
             ->assertPresent('@post-history-modal')
 
             // A diff line: either an addition or a deletion from the revision.
-            ->assertSeeIn('@post-history-modal', 'Edited');
+            ->assertSeeIn('@post-history-modal', 'Edited')
+
+            ->click('@post-history-close')
+            ->waitUntilMissing('@post-history-modal', 20);
     });
 });
 

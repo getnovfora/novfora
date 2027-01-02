@@ -9,7 +9,7 @@ use Livewire\Component;
 
 /**
  * Edit-history diff modal (P2-M1). Rendered per post ONLY when the post has edits AND the viewer may see them
- * (the blade gates visibility; open() re-asserts server-side since Livewire actions are public). Diffs are
+ * (the blade gates visibility; openHistory() re-asserts server-side since Livewire actions are public). Diffs are
  * FORMAT-AWARE (amendment #3) via RevisionDiffService — a bold/link/image-only edit shows, unlike body_text.
  */
 new class extends Component
@@ -35,7 +35,8 @@ new class extends Component
         $this->editCount = $editCount;
     }
 
-    public function open(RevisionDiffService $differ): void
+    // Not named open(): in the browser `$wire.open` is the $open property, so the button did nothing (NOV-185).
+    public function openHistory(RevisionDiffService $differ): void
     {
         $user = auth()->user();
         $post = Post::with(['revisions.editor'])->findOrFail($this->postId);
@@ -81,8 +82,8 @@ new class extends Component
 ?>
 
 <span>
-    <x-ui.button type="button" variant="ghost" size="sm" wire:click="open"
-                 wire:loading.attr="disabled" wire:target="open" dusk="post-history-btn-{{ $postId }}">
+    <x-ui.button type="button" variant="ghost" size="sm" wire:click="openHistory"
+                 wire:loading.attr="disabled" wire:target="openHistory" dusk="post-history-btn-{{ $postId }}">
         History ({{ $editCount }})
     </x-ui.button>
 
