@@ -59,6 +59,28 @@ all seven jobs on that commit.
 
 ---
 
+## ▶ ACTIVE TASK: upload status and edit history fixes (NOV-184, NOV-185; 2027-01-02)
+
+Fixed and tested locally, **not pushed or merged**: commit `f3f83c53097edf1a2a5cd20ac0051d3a164276ed` on local branch
+`fix/nov-184-185-browser-skips`, based on `main` at `e4a8ea9`. Both Linear issues are In Progress; Done on merge.
+v1.4.2 and earlier releases back to when each feature was added have both bugs.
+
+- **The two skipped Dusk tests were hiding real bugs, not flakiness.** Both were reproduced in headless Chromium 148
+  and in a normal Chrome 156 browser.
+- **NOV-184:** an attached file's row stayed at "Uploading…" after the server stored or refused it. `island.js` changed
+  the plain object instead of Alpine's reactive copy, so the row never re-rendered.
+- **NOV-185:** the History button did nothing. `⚡post-history` had an `$open` property and an `open()` method, and in the
+  browser `$wire.open` is the property. The method is now `openHistory()`; the permission check is unchanged.
+- **Tests:** both skips removed with their assertions intact; new checks for a refused file, closing the history window,
+  and the name clash. The upload test waits for the draft autosave, which otherwise signed out the next test.
+- **Local gates:** upload tests 32/32 and edit history 15/15 repeat runs, some on one CPU. Full Pest 2,588 passed,
+  1 skipped. Pint, Larastan and asset freshness passed. No ADR was needed.
+- **Not run:** the installer browser test, the MySQL-specific CI steps, and GitHub CI.
+- **Existing flake, unrelated:** the 768px nav test in `MobileHeaderJourneyTest` failed 10 of 20 runs under load on
+  unmodified `main` and 10 of 20 on this branch. It is being investigated separately and could fail CI here.
+
+---
+
 ## ▶ LATEST COMPLETED TASK: admin stable-release upgrade (2026-11-06)
 
 Owner requested an admin-panel Upgrade action that updates the existing Hostinger `/community` installation
@@ -385,8 +407,8 @@ Scaffolded/disabled-by-default; unit-tested against fakes only. Enable + validat
 
 ## 📌 Open follow-ups (deferred, not blocking)
 
-- **Dusk in CI:** 2 harness-timing journeys are CI-pending with tracking (`91b8984`); the 13 wired journeys are
-  the green-verifier on CI (no Chrome in the build envs).
+- **Dusk in CI:** the 2 journeys skipped as harness timing (`91b8984`) were real bugs (NOV-184, NOV-185). They stay
+  skipped on `main` until `fix/nov-184-185-browser-skips` merges; see the active task above.
 - **Parked product calls (owner):** U8 imported-username revert vs the modern format rule (ADR-0106, recommendation
   on record) · U18 Turnstile fail-open vs the fail-closed default (ADR-0107, recommendation on record).
 - **Gemini API key** committed in the old `F:\ForumGen\generate_forum.py` — revocation requested 2026-07-02,
