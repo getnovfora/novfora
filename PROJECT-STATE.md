@@ -13,23 +13,29 @@
 
 ---
 
-## ▶ ACTIVE TASK: v1.4.1 release blockers (2027-01-01) — awaiting owner approval, not pushed or released
+## ▶ LATEST RELEASE: v1.4.1 security patch (published 2027-01-02 UTC)
 
-`main` is `a5849e7` (PRs 55, 56 and 57 merged). Its CI run 53105587238 failed on `composer audit` and Dusk.
-Branch `fix/v1.4.1-release-blockers` addresses both (NOV-183, NOV-187). v1.4.0 is still the latest release.
+v1.4.1 is the latest stable release: https://github.com/getnovfora/novfora/releases/tag/v1.4.1. Tag `v1.4.1` points to
+`3691848ca5711bb8faae072943cfe5aee6a20bdc`, the merge of PR 58 (NOV-183, NOV-187). CI run 53118128413 passed
+all seven jobs on that commit.
 
-- **Dependencies:** 12 production advisories in 7 packages cleared by in-range updates; `composer.json` unchanged.
-  The critical one is Livewire GHSA-cj62-77f8-5j8p, fixed in 4.4.14. v1.4.0 ships 4.4.8 and is affected.
+- **Dependencies:** 28 production packages updated and three added since v1.4.0. The critical fix is Livewire
+  GHSA-cj62-77f8-5j8p, in 4.4.14; v1.4.0 ships 4.4.8 and is affected. Composer's audit was clean at release.
+  No database migrations or NovFora feature changes.
+- **Artifact:** `novfora-release.zip`, 18,392,346 bytes, SHA-256
+  `c43c4f4d80da2c07c67b5f129d1d81113ee5c76dd26f4b67f1372911761c858c`; `novfora-release.zip.sig` (key
+  `core-2026-11`), SHA-256 `e83552107121283b5ece73b825e807af37f050cf5087af0e13c5d0aeb476da22`. v1.4.0's own verifier
+  accepted the public download and rejected a tampered ZIP and a wrong version. Keep the exact signed bytes.
+- **Rehearsals (PHP 8.3, demo data, throwaway key):** upgrade from v1.4.0 and rollback passed on all four public
+  layouts with SQLite, and on MySQL 8.0 and MariaDB 10.11 with the canonical layout. PHP 8.5 and a copy of real
+  site data were not rehearsed.
+- **Publishing does not install:** with Automatic upgrades On, sites offered 1.4.1 stayed on 1.4.0 until a co-owner
+  clicked **Upgrade to latest stable**. **Check for updates** shows the version only, not release notes.
 - **Dusk:** branded Chrome looks up the wizard's `root`/`secret` login in Google's breach service. An HTTP 200
-  "breached" answer opens a native dialog that swallows later input; HTTP 429 or a disabled lookup does not. The
-  lookup is now off in the test profile. Waits, assertions and installer checks are unchanged.
-- **Gates at `b0aa4cc`** (later commits change docs and one code comment), PHP 8.3 in containers: Pest 2,587 passed, 1 skipped;
-  audit, Pint and Larastan clean; MySQL 8.0 and MariaDB 10.11 84 passed each; migration rollback, reply stress and
-  both backup/restore paths passed; Dusk installer 3 of 3, application journeys 37 passed, 2 skipped.
-- **Packaging:** an unsigned trial ZIP passed `verify-release.sh`. The published v1.4.0 ZIP upgraded to it, and
-  rolled back to v1.4.0, on all four public layouts (SQLite, ephemeral key).
-- **Reviews:** one Claude and one Codex review, both "approve with changes"; the changes are applied.
-- **Open:** CI on the pushed branch, Maintainer approvals, the signed final ZIP, staging, and the live upgrade.
+  "breached" answer opens a native dialog that swallows later input. The lookup is now off in the test profile;
+  waits, assertions and installer checks are unchanged.
+- **Governance:** PR 58 was merged on the owner's instruction without Maintainer approvals or the 72-hour window.
+- **Scope:** this section records the release only. Deployments are tracked separately.
 
 ---
 
@@ -382,9 +388,8 @@ Scaffolded/disabled-by-default; unit-tested against fakes only. Enable + validat
 PostgreSQL on Docker/VPS; Vite prebuilt assets (no host Node). **Two tiers from one codebase** (baseline shared PHP
 host / enhanced Docker-VPS); WYSIWYG-first editor; phpBB-grade permission masks; strict clean-room.
 
-**Status:** shipped **1.0.0 (GA)**, then **v1.2.0** and **v1.3.0** (tagged + pushed; record above). The v1.4 "Creator
-Release" feature set is merged to `main` but untagged. Current work is the security hardening that precedes the
-`v1.4.0` tag (active task above). The private Populate plugin (E6a/E6b) lives in its own repo
+**Status:** shipped **1.0.0 (GA)**, then **v1.2.0**, **v1.3.0**, **v1.4.0** (the "Creator Release") and the **v1.4.1**
+security patch (tagged + published; records above). The private Populate plugin (E6a/E6b) lives in its own repo
 `D:\novfora-populate`, junctioned at `modules/novfora/populate` — never committed here, never shipped.
 
 **How we work:** Claude Code builds (plan-before-code per phase); Claude Cowork does knowledge work (no app code);
